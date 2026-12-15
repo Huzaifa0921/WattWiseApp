@@ -5,13 +5,17 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -26,10 +30,13 @@ import com.example.wattwiseapp.R;
 import com.example.wattwiseapp.adapters.ApplianceAdapter;
 import com.example.wattwiseapp.database.DatabaseHelper;
 import com.example.wattwiseapp.models.Appliance;
+import com.example.wattwiseapp.utils.PreferencesManager;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class AppliancesFragment extends Fragment implements ApplianceAdapter.OnApplianceListener {
 
@@ -37,8 +44,14 @@ public class AppliancesFragment extends Fragment implements ApplianceAdapter.OnA
     private RecyclerView recyclerView;
     private ApplianceAdapter adapter;
     private DatabaseHelper databaseHelper;
-    private List<Appliance> applianceList;
+    private PreferencesManager preferencesManager;
+    private List<Appliance> allApplianceList = new ArrayList<>();
+    private List<Appliance> filteredApplianceList = new ArrayList<>();
     private FloatingActionButton fabAdd;
+    private TextInputEditText etSearch;
+    private Spinner spinnerFilter;
+    private LinearLayout layoutEmpty;
+    private TextView tvEmptyMessage, tvSummary;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -51,6 +64,7 @@ public class AppliancesFragment extends Fragment implements ApplianceAdapter.OnA
         super.onCreate(savedInstanceState);
         Log.d(TAG, "onCreate()");
         databaseHelper = new DatabaseHelper(requireContext());
+        preferencesManager = new PreferencesManager(requireContext());
     }
 
     @Nullable
@@ -67,26 +81,106 @@ public class AppliancesFragment extends Fragment implements ApplianceAdapter.OnA
 
         recyclerView = view.findViewById(R.id.recyclerViewAppliances);
         fabAdd = view.findViewById(R.id.fabAddAppliance);
+        etSearch = view.findViewById(R.id.etSearchAppliance);
+        spinnerFilter = view.findViewById(R.id.spinnerCategoryFilter);
+        layoutEmpty = view.findViewById(R.id.layoutEmptyAppliances);
+        tvEmptyMessage = view.findViewById(R.id.tvEmptyMessage);
+        tvSummary = view.findViewById(R.id.tvAppliancesSummary);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+
+        setupFilterSpinner();
+        setupSearchListener();
+
         loadAppliances();
 
-        fabAdd.setOnClickListener(new View.OnClickListener() {
+        fabAdd.setOnClickListener(v -> showAddEditDialog(null));
+    }
+
+    private void setupFilterSpinner() {
+        String[] categories = {"All Categories", "Lighting", "Cooling", "Kitchen", "Entertainment", "Other"};
+        ArrayAdapter<String> filterAdapter = new ArrayAdapter<>(requireContext(), R.layout.item_spinner, categories);
+        filterAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
+        spinnerFilter.setAdapter(filterAdapter);
+
+        spinnerFilter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
-            public void onClick(View v) {
-                showAddEditDialog(null);
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                filterAppliances();
             }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+    }
+
+    private void setupSearchListener() {
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                filterAppliances();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
         });
     }
 
     private void loadAppliances() {
-        applianceList = databaseHelper.getAllAppliances();
+        allApplianceList = databaseHelper.getAllAppliances();
+        filterAppliances();
+    }
+
+    private void filterAppliances() {
+        String query = etSearch.getText() != null ? etSearch.getText().toString().trim().toLowerCase(Locale.getDefault()) : "";
+        String selectedCategory = spinnerFilter.getSelectedItem() != null ? spinnerFilter.getSelectedItem().toString() : "All Categories";
+
+        filteredApplianceList.clear();
+        float filteredTotalUnits = 0;
+
+        for (Appliance app : allApplianceList) {
+            boolean matchesSearch = TextUtils.isEmpty(query) ||
+                    app.getName().toLowerCase(Locale.getDefault()).contains(query) ||
+                    app.getCategory().toLowerCase(Locale.getDefault()).contains(query);
+
+            boolean matchesCategory = selectedCategory.equals("All Categories") ||
+                    app.getCategory().equalsIgnoreCase(selectedCategory);
+
+            if (matchesSearch && matchesCategory) {
+                filteredApplianceList.add(app);
+                filteredTotalUnits += app.getMonthlyUnits();
+            }
+        }
+
+        float tariffRate = preferencesManager.getTariffRate();
+
         if (adapter == null) {
-            adapter = new ApplianceAdapter(requireContext(), applianceList, this);
+            adapter = new ApplianceAdapter(requireContext(), filteredApplianceList, tariffRate, this);
             recyclerView.setAdapter(adapter);
         } else {
-            adapter.updateData(applianceList);
+            adapter.updateData(filteredApplianceList, tariffRate);
         }
+
+        // Empty State & Summary Handling
+        if (filteredApplianceList.isEmpty()) {
+            layoutEmpty.setVisibility(View.VISIBLE);
+            recyclerView.setVisibility(View.GONE);
+            if (!TextUtils.isEmpty(query)) {
+                tvEmptyMessage.setText(String.format("No appliances found matching '%s'", query));
+            } else if (!selectedCategory.equals("All Categories")) {
+                tvEmptyMessage.setText(String.format("No appliances found in '%s' category", selectedCategory));
+            } else {
+                tvEmptyMessage.setText("No appliances registered yet. Tap '+' to add your first appliance.");
+            }
+        } else {
+            layoutEmpty.setVisibility(View.GONE);
+            recyclerView.setVisibility(View.VISIBLE);
+        }
+
+        tvSummary.setText(String.format(Locale.getDefault(), "%d Appliances (%.1f kWh)", filteredApplianceList.size(), filteredTotalUnits));
     }
 
     private void showAddEditDialog(@Nullable Appliance applianceToEdit) {
@@ -120,9 +214,8 @@ public class AppliancesFragment extends Fragment implements ApplianceAdapter.OnA
             etHours.setText(String.valueOf(applianceToEdit.getHoursPerDay()));
             etDays.setText(String.valueOf(applianceToEdit.getDaysPerMonth()));
 
-            // Select spinner category
             for (int i = 0; i < categories.length; i++) {
-                if (categories[i].equals(applianceToEdit.getCategory())) {
+                if (categories[i].equalsIgnoreCase(applianceToEdit.getCategory())) {
                     spinnerCategory.setSelection(i);
                     break;
                 }
@@ -133,129 +226,121 @@ public class AppliancesFragment extends Fragment implements ApplianceAdapter.OnA
             etDays.setText("30");
         }
 
-        btnSave.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String name = etName.getText() != null ? etName.getText().toString().trim() : "";
-                String category = spinnerCategory.getSelectedItem().toString();
-                String wattsStr = etWatts.getText() != null ? etWatts.getText().toString().trim() : "";
-                String qtyStr = etQuantity.getText() != null ? etQuantity.getText().toString().trim() : "";
-                String hoursStr = etHours.getText() != null ? etHours.getText().toString().trim() : "";
-                String daysStr = etDays.getText() != null ? etDays.getText().toString().trim() : "";
+        btnSave.setOnClickListener(v -> {
+            String name = etName.getText() != null ? etName.getText().toString().trim() : "";
+            String category = spinnerCategory.getSelectedItem().toString();
+            String wattsStr = etWatts.getText() != null ? etWatts.getText().toString().trim() : "";
+            String qtyStr = etQuantity.getText() != null ? etQuantity.getText().toString().trim() : "";
+            String hoursStr = etHours.getText() != null ? etHours.getText().toString().trim() : "";
+            String daysStr = etDays.getText() != null ? etDays.getText().toString().trim() : "";
 
-                // Validation
-                if (TextUtils.isEmpty(name)) {
-                    etName.setError("Appliance name is required");
-                    etName.requestFocus();
-                    return;
-                }
+            // Strict Validation Rules
+            if (TextUtils.isEmpty(name)) {
+                etName.setError("Appliance name is required");
+                etName.requestFocus();
+                return;
+            }
 
-                if (TextUtils.isEmpty(wattsStr)) {
-                    etWatts.setError("Wattage is required");
+            if (TextUtils.isEmpty(wattsStr)) {
+                etWatts.setError("Wattage is required");
+                etWatts.requestFocus();
+                return;
+            }
+
+            float watts;
+            try {
+                watts = Float.parseFloat(wattsStr);
+                if (watts <= 0) {
+                    etWatts.setError("Wattage must be greater than 0");
                     etWatts.requestFocus();
                     return;
                 }
+            } catch (NumberFormatException e) {
+                etWatts.setError("Invalid wattage value");
+                etWatts.requestFocus();
+                return;
+            }
 
-                float watts;
-                try {
-                    watts = Float.parseFloat(wattsStr);
-                    if (watts < 0) {
-                        etWatts.setError("Wattage cannot be negative");
-                        etWatts.requestFocus();
-                        return;
-                    }
-                } catch (NumberFormatException e) {
-                    etWatts.setError("Invalid wattage");
-                    etWatts.requestFocus();
-                    return;
-                }
+            if (TextUtils.isEmpty(qtyStr)) {
+                etQuantity.setError("Quantity is required");
+                etQuantity.requestFocus();
+                return;
+            }
 
-                if (TextUtils.isEmpty(qtyStr)) {
-                    etQuantity.setError("Quantity is required");
+            int quantity;
+            try {
+                quantity = Integer.parseInt(qtyStr);
+                if (quantity <= 0) {
+                    etQuantity.setError("Quantity must be at least 1");
                     etQuantity.requestFocus();
                     return;
                 }
+            } catch (NumberFormatException e) {
+                etQuantity.setError("Invalid quantity value");
+                etQuantity.requestFocus();
+                return;
+            }
 
-                int quantity;
-                try {
-                    quantity = Integer.parseInt(qtyStr);
-                    if (quantity <= 0) {
-                        etQuantity.setError("Quantity must be greater than zero");
-                        etQuantity.requestFocus();
-                        return;
-                    }
-                } catch (NumberFormatException e) {
-                    etQuantity.setError("Invalid quantity");
-                    etQuantity.requestFocus();
-                    return;
-                }
+            if (TextUtils.isEmpty(hoursStr)) {
+                etHours.setError("Daily usage hours required");
+                etHours.requestFocus();
+                return;
+            }
 
-                if (TextUtils.isEmpty(hoursStr)) {
-                    etHours.setError("Daily hours required");
+            float hours;
+            try {
+                hours = Float.parseFloat(hoursStr);
+                if (hours <= 0 || hours > 24) {
+                    etHours.setError("Hours must be between 0.1 and 24");
                     etHours.requestFocus();
                     return;
                 }
+            } catch (NumberFormatException e) {
+                etHours.setError("Invalid daily hours value");
+                etHours.requestFocus();
+                return;
+            }
 
-                float hours;
-                try {
-                    hours = Float.parseFloat(hoursStr);
-                    if (hours < 0 || hours > 24) {
-                        etHours.setError("Hours must be between 0 and 24");
-                        etHours.requestFocus();
-                        return;
-                    }
-                } catch (NumberFormatException e) {
-                    etHours.setError("Invalid hours");
-                    etHours.requestFocus();
-                    return;
-                }
+            if (TextUtils.isEmpty(daysStr)) {
+                etDays.setError("Days per month required");
+                etDays.requestFocus();
+                return;
+            }
 
-                if (TextUtils.isEmpty(daysStr)) {
-                    etDays.setError("Days per month required");
+            int days;
+            try {
+                days = Integer.parseInt(daysStr);
+                if (days < 1 || days > 31) {
+                    etDays.setError("Days must be between 1 and 31");
                     etDays.requestFocus();
                     return;
                 }
-
-                int days;
-                try {
-                    days = Integer.parseInt(daysStr);
-                    if (days <= 0 || days > 31) {
-                        etDays.setError("Days must be between 1 and 31");
-                        etDays.requestFocus();
-                        return;
-                    }
-                } catch (NumberFormatException e) {
-                    etDays.setError("Invalid days");
-                    etDays.requestFocus();
-                    return;
-                }
-
-                if (applianceToEdit == null) {
-                    Appliance newApp = new Appliance(name, category, watts, quantity, hours, days);
-                    databaseHelper.insertAppliance(newApp);
-                    Toast.makeText(requireContext(), "Appliance Added Successfully", Toast.LENGTH_SHORT).show();
-                } else {
-                    applianceToEdit.setName(name);
-                    applianceToEdit.setCategory(category);
-                    applianceToEdit.setWatts(watts);
-                    applianceToEdit.setQuantity(quantity);
-                    applianceToEdit.setHoursPerDay(hours);
-                    applianceToEdit.setDaysPerMonth(days);
-                    databaseHelper.updateAppliance(applianceToEdit);
-                    Toast.makeText(requireContext(), "Appliance Updated Successfully", Toast.LENGTH_SHORT).show();
-                }
-
-                loadAppliances();
-                dialog.dismiss();
+            } catch (NumberFormatException e) {
+                etDays.setError("Invalid monthly days value");
+                etDays.requestFocus();
+                return;
             }
+
+            if (applianceToEdit == null) {
+                Appliance newApp = new Appliance(name, category, watts, quantity, hours, days);
+                databaseHelper.insertAppliance(newApp);
+                Toast.makeText(requireContext(), "Appliance Added Successfully", Toast.LENGTH_SHORT).show();
+            } else {
+                applianceToEdit.setName(name);
+                applianceToEdit.setCategory(category);
+                applianceToEdit.setWatts(watts);
+                applianceToEdit.setQuantity(quantity);
+                applianceToEdit.setHoursPerDay(hours);
+                applianceToEdit.setDaysPerMonth(days);
+                databaseHelper.updateAppliance(applianceToEdit);
+                Toast.makeText(requireContext(), "Appliance Updated Successfully", Toast.LENGTH_SHORT).show();
+            }
+
+            loadAppliances();
+            dialog.dismiss();
         });
 
-        btnCancel.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-            }
-        });
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
 
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -272,7 +357,7 @@ public class AppliancesFragment extends Fragment implements ApplianceAdapter.OnA
     public void onDeleteClick(Appliance appliance) {
         new AlertDialog.Builder(requireContext())
                 .setTitle("Delete Appliance")
-                .setMessage("Are you sure you want to delete " + appliance.getName() + "?")
+                .setMessage("Are you sure you want to delete '" + appliance.getName() + "'?")
                 .setPositiveButton("Delete", (dialog, which) -> {
                     databaseHelper.deleteAppliance(appliance.getId());
                     loadAppliances();
