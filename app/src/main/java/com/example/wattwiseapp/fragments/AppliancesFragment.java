@@ -31,6 +31,7 @@ import com.example.wattwiseapp.adapters.ApplianceAdapter;
 import com.example.wattwiseapp.database.DatabaseHelper;
 import com.example.wattwiseapp.models.Appliance;
 import com.example.wattwiseapp.utils.PreferencesManager;
+import com.example.wattwiseapp.utils.PredefinedLibrary;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 
@@ -189,6 +190,8 @@ public class AppliancesFragment extends Fragment implements ApplianceAdapter.OnA
         builder.setView(dialogView);
 
         TextView tvTitle = dialogView.findViewById(R.id.tvDialogTitle);
+        LinearLayout layoutPresetContainer = dialogView.findViewById(R.id.layoutPresetContainer);
+        Spinner spinnerPresetLibrary = dialogView.findViewById(R.id.spinnerPresetLibrary);
         TextInputEditText etName = dialogView.findViewById(R.id.etDialogName);
         Spinner spinnerCategory = dialogView.findViewById(R.id.spinnerCategory);
         TextInputEditText etWatts = dialogView.findViewById(R.id.etDialogWatts);
@@ -204,10 +207,17 @@ public class AppliancesFragment extends Fragment implements ApplianceAdapter.OnA
         spinnerAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
         spinnerCategory.setAdapter(spinnerAdapter);
 
+        // Populate Predefined Library Spinner
+        List<PredefinedLibrary.PresetAppliance> presets = PredefinedLibrary.getPredefinedAppliances();
+        ArrayAdapter<PredefinedLibrary.PresetAppliance> presetAdapter = new ArrayAdapter<>(requireContext(), R.layout.item_spinner, presets);
+        presetAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
+        spinnerPresetLibrary.setAdapter(presetAdapter);
+
         AlertDialog dialog = builder.create();
 
         if (applianceToEdit != null) {
             tvTitle.setText("Edit Appliance");
+            layoutPresetContainer.setVisibility(View.GONE);
             etName.setText(applianceToEdit.getName());
             etWatts.setText(String.valueOf(applianceToEdit.getWatts()));
             etQuantity.setText(String.valueOf(applianceToEdit.getQuantity()));
@@ -222,8 +232,38 @@ public class AppliancesFragment extends Fragment implements ApplianceAdapter.OnA
             }
         } else {
             tvTitle.setText("Add Appliance");
+            layoutPresetContainer.setVisibility(View.VISIBLE);
             etQuantity.setText("1");
             etDays.setText("30");
+
+            spinnerPresetLibrary.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    PredefinedLibrary.PresetAppliance selectedPreset = presets.get(position);
+                    if (selectedPreset.getName().equals("Custom Appliance")) {
+                        etName.setText("");
+                        etWatts.setText("100");
+                        for (int i = 0; i < categories.length; i++) {
+                            if (categories[i].equalsIgnoreCase("Other")) {
+                                spinnerCategory.setSelection(i);
+                                break;
+                            }
+                        }
+                    } else {
+                        etName.setText(selectedPreset.getName());
+                        etWatts.setText(String.valueOf((int) selectedPreset.getDefaultWatts()));
+                        for (int i = 0; i < categories.length; i++) {
+                            if (categories[i].equalsIgnoreCase(selectedPreset.getCategory())) {
+                                spinnerCategory.setSelection(i);
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {}
+            });
         }
 
         btnSave.setOnClickListener(v -> {
