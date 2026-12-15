@@ -18,18 +18,20 @@ import java.util.Locale;
 
 public class ApplianceAdapter extends RecyclerView.Adapter<ApplianceAdapter.ApplianceViewHolder> {
 
-    private Context context;
+    private final Context context;
     private List<Appliance> applianceList;
-    private OnApplianceListener listener;
+    private float tariffRate;
+    private final OnApplianceListener listener;
 
     public interface OnApplianceListener {
         void onEditClick(Appliance appliance);
         void onDeleteClick(Appliance appliance);
     }
 
-    public ApplianceAdapter(Context context, List<Appliance> applianceList, OnApplianceListener listener) {
+    public ApplianceAdapter(Context context, List<Appliance> applianceList, float tariffRate, OnApplianceListener listener) {
         this.context = context;
         this.applianceList = applianceList;
+        this.tariffRate = tariffRate;
         this.listener = listener;
     }
 
@@ -45,25 +47,22 @@ public class ApplianceAdapter extends RecyclerView.Adapter<ApplianceAdapter.Appl
         Appliance appliance = applianceList.get(position);
         holder.tvName.setText(appliance.getName());
         holder.tvCategory.setText(appliance.getCategory());
-        holder.tvWattsQty.setText(String.format(Locale.getDefault(), "Watts: %.0fW | Qty: %d", appliance.getWatts(), appliance.getQuantity()));
-        holder.tvUsage.setText(String.format(Locale.getDefault(), "%.1f hrs/day | %d days", appliance.getHoursPerDay(), appliance.getDaysPerMonth()));
+        holder.tvWattsQty.setText(String.format(Locale.getDefault(), "Power: %.0f W | Qty: %d", appliance.getWatts(), appliance.getQuantity()));
+        holder.tvUsage.setText(String.format(Locale.getDefault(), "%.1f hrs/day | %d days/mo", appliance.getHoursPerDay(), appliance.getDaysPerMonth()));
         holder.tvMonthlyUnits.setText(String.format(Locale.getDefault(), "%.1f kWh / month", appliance.getMonthlyUnits()));
 
-        holder.btnEdit.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (listener != null) {
-                    listener.onEditClick(appliance);
-                }
+        float estCost = appliance.getMonthlyUnits() * tariffRate;
+        holder.tvEstimatedCost.setText(String.format(Locale.getDefault(), "Est. Cost: Rs. %.0f", estCost));
+
+        holder.btnEdit.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onEditClick(appliance);
             }
         });
 
-        holder.btnDelete.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (listener != null) {
-                    listener.onDeleteClick(appliance);
-                }
+        holder.btnDelete.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onDeleteClick(appliance);
             }
         });
     }
@@ -73,13 +72,14 @@ public class ApplianceAdapter extends RecyclerView.Adapter<ApplianceAdapter.Appl
         return applianceList.size();
     }
 
-    public void updateData(List<Appliance> newList) {
+    public void updateData(List<Appliance> newList, float newTariffRate) {
         this.applianceList = newList;
+        this.tariffRate = newTariffRate;
         notifyDataSetChanged();
     }
 
     public static class ApplianceViewHolder extends RecyclerView.ViewHolder {
-        TextView tvName, tvCategory, tvWattsQty, tvUsage, tvMonthlyUnits;
+        TextView tvName, tvCategory, tvWattsQty, tvUsage, tvMonthlyUnits, tvEstimatedCost;
         ImageButton btnEdit, btnDelete;
 
         public ApplianceViewHolder(@NonNull View itemView) {
@@ -89,6 +89,7 @@ public class ApplianceAdapter extends RecyclerView.Adapter<ApplianceAdapter.Appl
             tvWattsQty = itemView.findViewById(R.id.tvItemWattsQty);
             tvUsage = itemView.findViewById(R.id.tvItemUsage);
             tvMonthlyUnits = itemView.findViewById(R.id.tvItemMonthlyUnits);
+            tvEstimatedCost = itemView.findViewById(R.id.tvItemEstimatedCost);
             btnEdit = itemView.findViewById(R.id.btnEditAppliance);
             btnDelete = itemView.findViewById(R.id.btnDeleteAppliance);
         }
