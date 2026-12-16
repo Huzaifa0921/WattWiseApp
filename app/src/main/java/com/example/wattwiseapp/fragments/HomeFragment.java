@@ -102,12 +102,16 @@ public class HomeFragment extends Fragment {
         float totalUnits = CalculatorUtils.calculateTotalMonthlyUnits(applianceList);
         float dailyAvg = totalUnits > 0 ? totalUnits / 30.0f : 0.0f;
         float tariffRate = preferencesManager.getTariffRate();
-        float additionalCharges = preferencesManager.getAdditionalCharges();
-        float estimatedBill = CalculatorUtils.calculateEstimatedBill(totalUnits, tariffRate, additionalCharges);
+        float estimatedBill = CalculatorUtils.calculateTotalEstimatedBillFromPrefs(preferencesManager, totalUnits, null);
 
         // Hero Card
         tvEstimatedBill.setText(String.format(Locale.getDefault(), "Rs. %.0f", estimatedBill));
-        tvBillSubtext.setText(String.format(Locale.getDefault(), "Active Tariff: Rs. %.1f/unit | Fixed Charges: Rs. %.0f", tariffRate, additionalCharges));
+        String mode = preferencesManager.getTariffMode();
+        if ("SLAB".equalsIgnoreCase(mode)) {
+            tvBillSubtext.setText("Active Mode: Slab-Based Tariff (Slabs 1-5)");
+        } else {
+            tvBillSubtext.setText(String.format(Locale.getDefault(), "Active Mode: Flat Tariff (Rs. %.1f/unit)", tariffRate));
+        }
 
         // Metric Cards
         tvTotalUnits.setText(String.format(Locale.getDefault(), "%.1f kWh", totalUnits));
@@ -141,8 +145,9 @@ public class HomeFragment extends Fragment {
             }
         }
 
+        float fixedCharges = preferencesManager.getFixedCharges();
         tvTariffRate.setText(String.format(Locale.getDefault(), "Rs. %.1f / unit", tariffRate));
-        tvFixedCharges.setText(String.format(Locale.getDefault(), "Rs. %.1f", additionalCharges));
+        tvFixedCharges.setText(String.format(Locale.getDefault(), "Rs. %.1f", fixedCharges));
 
         // Recent Activity Section
         populateRecentActivity(applianceList);

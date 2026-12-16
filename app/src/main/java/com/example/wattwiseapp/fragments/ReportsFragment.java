@@ -68,9 +68,7 @@ public class ReportsFragment extends Fragment {
     private void loadReportsData() {
         List<Appliance> applianceList = databaseHelper.getAllAppliances();
         float totalUnits = CalculatorUtils.calculateTotalMonthlyUnits(applianceList);
-        float rate = preferencesManager.getTariffRate();
-        float charges = preferencesManager.getAdditionalCharges();
-        float estimatedBill = CalculatorUtils.calculateEstimatedBill(totalUnits, rate, charges);
+        float estimatedBill = CalculatorUtils.calculateTotalEstimatedBillFromPrefs(preferencesManager, totalUnits, null);
 
         tvTotalUnits.setText(String.format(Locale.getDefault(), "%.1f kWh", totalUnits));
         tvEstimatedBill.setText(String.format(Locale.getDefault(), "Rs. %.0f", estimatedBill));

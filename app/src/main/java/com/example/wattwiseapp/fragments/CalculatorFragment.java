@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
@@ -23,10 +24,13 @@ import androidx.fragment.app.Fragment;
 import com.example.wattwiseapp.R;
 import com.example.wattwiseapp.database.DatabaseHelper;
 import com.example.wattwiseapp.models.Appliance;
+import com.example.wattwiseapp.models.SlabBreakdownItem;
+import com.example.wattwiseapp.models.TariffSlab;
 import com.example.wattwiseapp.utils.CalculatorUtils;
 import com.example.wattwiseapp.utils.PreferencesManager;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -34,11 +38,13 @@ public class CalculatorFragment extends Fragment {
 
     private static final String TAG = "CalculatorFragment";
     private TextView tvEstimatedBill, tvDailyCost;
-    private TextView tvTotalUnits, tvBaseCost, tvFixedChargesDisplay, tvAdditionalChargesDisplay, tvTaxChargesDisplay, tvFinalBill;
-    private Spinner spinnerTariff;
-    private TextInputEditText etCustomTariff, etFixedCharges, etAdditionalCharges, etTaxCharges;
-    private Button btnSaveCalculator;
+    private TextView tvTotalUnits, tvBaseCost, tvFixedChargesDisplay, tvAdditionalChargesDisplay, tvCustomChargesDisplay, tvTaxLabel, tvTaxChargesDisplay, tvFinalBill;
+    private Spinner spinnerTariffMode, spinnerTariff;
+    private LinearLayout layoutFlatTariffSettings, layoutSlabTariffSettings, layoutSlabListContainer, layoutSlabBreakdownContainer;
+    private TextInputEditText etCustomTariff, etFixedCharges, etAdditionalCharges, etCustomCharges, etTaxPercentage;
+    private Button btnAddSlab, btnResetSlabs, btnSaveCalculator;
     private LinearLayout layoutApplianceBreakdown;
+
     private PreferencesManager preferencesManager;
     private DatabaseHelper databaseHelper;
 
@@ -71,45 +77,73 @@ public class CalculatorFragment extends Fragment {
         tvEstimatedBill = view.findViewById(R.id.tvCalcEstimatedBill);
         tvDailyCost = view.findViewById(R.id.tvCalcDailyCost);
 
+        spinnerTariffMode = view.findViewById(R.id.spinnerTariffMode);
+        layoutFlatTariffSettings = view.findViewById(R.id.layoutFlatTariffSettings);
+        layoutSlabTariffSettings = view.findViewById(R.id.layoutSlabTariffSettings);
         spinnerTariff = view.findViewById(R.id.spinnerTariff);
         etCustomTariff = view.findViewById(R.id.etCustomTariff);
+
+        layoutSlabListContainer = view.findViewById(R.id.layoutSlabListContainer);
+        btnAddSlab = view.findViewById(R.id.btnAddSlab);
+        btnResetSlabs = view.findViewById(R.id.btnResetSlabs);
+
         etFixedCharges = view.findViewById(R.id.etFixedCharges);
         etAdditionalCharges = view.findViewById(R.id.etAdditionalCharges);
-        etTaxCharges = view.findViewById(R.id.etTaxCharges);
+        etCustomCharges = view.findViewById(R.id.etCustomCharges);
+        etTaxPercentage = view.findViewById(R.id.etTaxPercentage);
         btnSaveCalculator = view.findViewById(R.id.btnSaveCalculator);
 
         tvTotalUnits = view.findViewById(R.id.tvCalcTotalUnits);
+        layoutSlabBreakdownContainer = view.findViewById(R.id.layoutSlabBreakdownContainer);
         tvBaseCost = view.findViewById(R.id.tvCalcBaseCost);
         tvFixedChargesDisplay = view.findViewById(R.id.tvCalcFixedCharges);
         tvAdditionalChargesDisplay = view.findViewById(R.id.tvCalcAdditionalCharges);
+        tvCustomChargesDisplay = view.findViewById(R.id.tvCalcCustomCharges);
+        tvTaxLabel = view.findViewById(R.id.tvCalcTaxLabel);
         tvTaxChargesDisplay = view.findViewById(R.id.tvCalcTaxCharges);
         tvFinalBill = view.findViewById(R.id.tvCalcFinalBill);
 
         layoutApplianceBreakdown = view.findViewById(R.id.layoutCalcApplianceBreakdown);
 
-        // Populate Tariff Spinner Options
+        setupModeSpinner();
+        setupFlatTariffSpinner();
+        loadSavedPreferences();
+
+        btnAddSlab.setOnClickListener(v -> addNewSlabRow());
+        btnResetSlabs.setOnClickListener(v -> resetDefaultSlabs());
+        btnSaveCalculator.setOnClickListener(v -> saveAndCalculate());
+
+        calculateAndDisplay();
+    }
+
+    private void setupModeSpinner() {
+        String[] modes = {"Slab-Based Tariff Mode (Pakistan Standard)", "Custom Flat Rate Mode"};
+        ArrayAdapter<String> modeAdapter = new ArrayAdapter<>(requireContext(), R.layout.item_spinner, modes);
+        modeAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
+        spinnerTariffMode.setAdapter(modeAdapter);
+
+        spinnerTariffMode.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position == 0) { // SLAB
+                    layoutSlabTariffSettings.setVisibility(View.VISIBLE);
+                    layoutFlatTariffSettings.setVisibility(View.GONE);
+                } else { // FLAT
+                    layoutSlabTariffSettings.setVisibility(View.GONE);
+                    layoutFlatTariffSettings.setVisibility(View.VISIBLE);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+    }
+
+    private void setupFlatTariffSpinner() {
         String[] tariffOptions = {"Select Tariff / Custom", "Rs. 25 per unit", "Rs. 35 per unit", "Rs. 45 per unit", "Rs. 55 per unit", "Custom Rate"};
         ArrayAdapter<String> tariffAdapter = new ArrayAdapter<>(requireContext(), R.layout.item_spinner, tariffOptions);
         tariffAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
         spinnerTariff.setAdapter(tariffAdapter);
-
-        // Load saved preference values
-        float currentRate = preferencesManager.getTariffRate();
-        float currentFixed = preferencesManager.getFixedCharges();
-        float currentAdditional = preferencesManager.getAdditionalCharges();
-        float currentTax = preferencesManager.getTaxCharges();
-
-        etCustomTariff.setText(String.valueOf(currentRate));
-        etFixedCharges.setText(String.valueOf(currentFixed));
-        etAdditionalCharges.setText(String.valueOf(currentAdditional));
-        etTaxCharges.setText(String.valueOf(currentTax));
-
-        // Match spinner selection
-        if (currentRate == 25.0f) spinnerTariff.setSelection(1);
-        else if (currentRate == 35.0f) spinnerTariff.setSelection(2);
-        else if (currentRate == 45.0f) spinnerTariff.setSelection(3);
-        else if (currentRate == 55.0f) spinnerTariff.setSelection(4);
-        else spinnerTariff.setSelection(5);
 
         spinnerTariff.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -126,105 +160,203 @@ public class CalculatorFragment extends Fragment {
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
         });
+    }
 
-        btnSaveCalculator.setOnClickListener(v -> {
-            String rateStr = etCustomTariff.getText() != null ? etCustomTariff.getText().toString().trim() : "";
-            String fixedStr = etFixedCharges.getText() != null ? etFixedCharges.getText().toString().trim() : "";
-            String additionalStr = etAdditionalCharges.getText() != null ? etAdditionalCharges.getText().toString().trim() : "";
-            String taxStr = etTaxCharges.getText() != null ? etTaxCharges.getText().toString().trim() : "";
+    private void loadSavedPreferences() {
+        String mode = preferencesManager.getTariffMode();
+        if ("FLAT".equalsIgnoreCase(mode)) {
+            spinnerTariffMode.setSelection(1);
+        } else {
+            spinnerTariffMode.setSelection(0);
+        }
 
-            if (TextUtils.isEmpty(rateStr)) {
-                etCustomTariff.setError("Tariff rate is required");
+        float currentFlatRate = preferencesManager.getTariffRate();
+        etCustomTariff.setText(String.valueOf(currentFlatRate));
+
+        if (currentFlatRate == 25.0f) spinnerTariff.setSelection(1);
+        else if (currentFlatRate == 35.0f) spinnerTariff.setSelection(2);
+        else if (currentFlatRate == 45.0f) spinnerTariff.setSelection(3);
+        else if (currentFlatRate == 55.0f) spinnerTariff.setSelection(4);
+        else spinnerTariff.setSelection(5);
+
+        etFixedCharges.setText(String.valueOf(preferencesManager.getFixedCharges()));
+        etAdditionalCharges.setText(String.valueOf(preferencesManager.getAdditionalCharges()));
+        etCustomCharges.setText(String.valueOf(preferencesManager.getCustomCharges()));
+        etTaxPercentage.setText(String.valueOf(preferencesManager.getTaxPercentage()));
+
+        renderSlabRows(preferencesManager.getSlabList());
+    }
+
+    private void renderSlabRows(List<TariffSlab> slabs) {
+        layoutSlabListContainer.removeAllViews();
+        if (slabs != null) {
+            for (TariffSlab slab : slabs) {
+                addSlabRowToContainer(slab.getFromUnit(), slab.isUnlimited() ? "MAX" : String.valueOf(slab.getToUnit()), slab.getRate());
+            }
+        }
+    }
+
+    private void addSlabRowToContainer(int fromUnit, String toUnitStr, float rate) {
+        View row = LayoutInflater.from(requireContext()).inflate(R.layout.item_slab_edit_row, layoutSlabListContainer, false);
+        TextInputEditText etFrom = row.findViewById(R.id.etSlabFrom);
+        TextInputEditText etTo = row.findViewById(R.id.etSlabTo);
+        TextInputEditText etRate = row.findViewById(R.id.etSlabRate);
+        ImageButton btnRemove = row.findViewById(R.id.btnRemoveSlab);
+
+        etFrom.setText(String.valueOf(fromUnit));
+        etTo.setText(toUnitStr);
+        etRate.setText(String.valueOf(rate));
+
+        btnRemove.setOnClickListener(v -> layoutSlabListContainer.removeView(row));
+
+        layoutSlabListContainer.addView(row);
+    }
+
+    private void addNewSlabRow() {
+        int nextFrom = 1;
+        int count = layoutSlabListContainer.getChildCount();
+        if (count > 0) {
+            View lastRow = layoutSlabListContainer.getChildAt(count - 1);
+            TextInputEditText etTo = lastRow.findViewById(R.id.etSlabTo);
+            String toStr = etTo.getText() != null ? etTo.getText().toString().trim() : "";
+            try {
+                if (!toStr.equalsIgnoreCase("MAX")) {
+                    nextFrom = Integer.parseInt(toStr) + 1;
+                } else {
+                    nextFrom = 1000;
+                }
+            } catch (Exception ignored) {}
+        }
+        addSlabRowToContainer(nextFrom, "MAX", 40.0f);
+    }
+
+    private void resetDefaultSlabs() {
+        preferencesManager.setSlabsData("1-100:18.0;101-200:24.0;201-300:32.0;301-700:42.0;701-MAX:50.0");
+        renderSlabRows(preferencesManager.getSlabList());
+        Toast.makeText(requireContext(), "Default Pakistan Standard Slabs Restored", Toast.LENGTH_SHORT).show();
+    }
+
+    private void saveAndCalculate() {
+        boolean isSlabMode = spinnerTariffMode.getSelectedItemPosition() == 0;
+        preferencesManager.setTariffMode(isSlabMode ? "SLAB" : "FLAT");
+
+        // Save Additional Charges
+        String fixedStr = etFixedCharges.getText() != null ? etFixedCharges.getText().toString().trim() : "";
+        String addStr = etAdditionalCharges.getText() != null ? etAdditionalCharges.getText().toString().trim() : "";
+        String customStr = etCustomCharges.getText() != null ? etCustomCharges.getText().toString().trim() : "";
+        String taxStr = etTaxPercentage.getText() != null ? etTaxPercentage.getText().toString().trim() : "";
+
+        float fixed = TextUtils.isEmpty(fixedStr) ? 0.0f : Float.parseFloat(fixedStr);
+        float additional = TextUtils.isEmpty(addStr) ? 0.0f : Float.parseFloat(addStr);
+        float custom = TextUtils.isEmpty(customStr) ? 0.0f : Float.parseFloat(customStr);
+        float tax = TextUtils.isEmpty(taxStr) ? 0.0f : Float.parseFloat(taxStr);
+
+        preferencesManager.setFixedCharges(fixed);
+        preferencesManager.setAdditionalCharges(additional);
+        preferencesManager.setCustomCharges(custom);
+        preferencesManager.setTaxPercentage(tax);
+
+        if (isSlabMode) {
+            // Validate and Save Slabs
+            List<TariffSlab> parsedSlabs = extractSlabsFromContainer();
+            String errorMsg = CalculatorUtils.validateSlabs(parsedSlabs);
+            if (errorMsg != null) {
+                Toast.makeText(requireContext(), "Slab Validation Error: " + errorMsg, Toast.LENGTH_LONG).show();
+                return;
+            }
+            preferencesManager.setSlabList(parsedSlabs);
+        } else {
+            // Save Flat Rate
+            String flatRateStr = etCustomTariff.getText() != null ? etCustomTariff.getText().toString().trim() : "";
+            if (TextUtils.isEmpty(flatRateStr)) {
+                etCustomTariff.setError("Flat rate is required");
                 etCustomTariff.requestFocus();
                 return;
             }
+            float flatRate = Float.parseFloat(flatRateStr);
+            preferencesManager.setTariffRate(flatRate);
+        }
 
-            float rate, fixed, additional, tax;
-            try {
-                rate = Float.parseFloat(rateStr);
-                if (rate < 0) {
-                    etCustomTariff.setError("Rate cannot be negative");
-                    return;
-                }
-            } catch (NumberFormatException e) {
-                etCustomTariff.setError("Invalid tariff rate");
-                return;
-            }
-
-            try {
-                fixed = TextUtils.isEmpty(fixedStr) ? 0.0f : Float.parseFloat(fixedStr);
-                if (fixed < 0) {
-                    etFixedCharges.setError("Fixed charges cannot be negative");
-                    return;
-                }
-            } catch (NumberFormatException e) {
-                etFixedCharges.setError("Invalid fixed charges");
-                return;
-            }
-
-            try {
-                additional = TextUtils.isEmpty(additionalStr) ? 0.0f : Float.parseFloat(additionalStr);
-                if (additional < 0) {
-                    etAdditionalCharges.setError("Additional charges cannot be negative");
-                    return;
-                }
-            } catch (NumberFormatException e) {
-                etAdditionalCharges.setError("Invalid additional charges");
-                return;
-            }
-
-            try {
-                tax = TextUtils.isEmpty(taxStr) ? 0.0f : Float.parseFloat(taxStr);
-                if (tax < 0) {
-                    etTaxCharges.setError("Taxes cannot be negative");
-                    return;
-                }
-            } catch (NumberFormatException e) {
-                etTaxCharges.setError("Invalid tax amount");
-                return;
-            }
-
-            preferencesManager.setTariffRate(rate);
-            preferencesManager.setFixedCharges(fixed);
-            preferencesManager.setAdditionalCharges(additional);
-            preferencesManager.setTaxCharges(tax);
-
-            Toast.makeText(requireContext(), "Calculator & Tariff Settings Saved!", Toast.LENGTH_SHORT).show();
-            calculateAndDisplay();
-        });
-
+        Toast.makeText(requireContext(), "Tariff Configuration Saved!", Toast.LENGTH_SHORT).show();
         calculateAndDisplay();
+    }
+
+    private List<TariffSlab> extractSlabsFromContainer() {
+        List<TariffSlab> list = new ArrayList<>();
+        int count = layoutSlabListContainer.getChildCount();
+        for (int i = 0; i < count; i++) {
+            View row = layoutSlabListContainer.getChildAt(i);
+            TextInputEditText etFrom = row.findViewById(R.id.etSlabFrom);
+            TextInputEditText etTo = row.findViewById(R.id.etSlabTo);
+            TextInputEditText etRate = row.findViewById(R.id.etSlabRate);
+
+            String fromStr = etFrom.getText() != null ? etFrom.getText().toString().trim() : "0";
+            String toStr = etTo.getText() != null ? etTo.getText().toString().trim() : "MAX";
+            String rateStr = etRate.getText() != null ? etRate.getText().toString().trim() : "0";
+
+            int from = Integer.parseInt(TextUtils.isEmpty(fromStr) ? "1" : fromStr);
+            int to = (toStr.equalsIgnoreCase("MAX") || TextUtils.isEmpty(toStr)) ? -1 : Integer.parseInt(toStr);
+            float rate = Float.parseFloat(TextUtils.isEmpty(rateStr) ? "0" : rateStr);
+
+            list.add(new TariffSlab(from, to, rate));
+        }
+        return list;
     }
 
     private void calculateAndDisplay() {
         List<Appliance> applianceList = databaseHelper.getAllAppliances();
         float totalUnits = CalculatorUtils.calculateTotalMonthlyUnits(applianceList);
-        float rate = preferencesManager.getTariffRate();
+
+        List<SlabBreakdownItem> slabBreakdown = new ArrayList<>();
+        float finalBill = CalculatorUtils.calculateTotalEstimatedBillFromPrefs(preferencesManager, totalUnits, slabBreakdown);
+        float baseEnergyCost = CalculatorUtils.calculateBaseCostFromPrefs(preferencesManager, totalUnits, null);
+        float dailyCost = CalculatorUtils.calculateDailyCost(finalBill);
+
         float fixed = preferencesManager.getFixedCharges();
         float additional = preferencesManager.getAdditionalCharges();
-        float tax = preferencesManager.getTaxCharges();
+        float custom = preferencesManager.getCustomCharges();
+        float taxPercent = preferencesManager.getTaxPercentage();
+        float subtotal = baseEnergyCost + fixed + additional + custom;
+        float taxAmount = (taxPercent / 100.0f) * subtotal;
 
-        float baseCost = CalculatorUtils.calculateBaseCost(totalUnits, rate);
-        float finalEstimatedBill = CalculatorUtils.calculateTotalEstimatedBill(totalUnits, rate, fixed, additional, tax);
-        float dailyCost = CalculatorUtils.calculateDailyCost(finalEstimatedBill);
-
-        // Update Hero Views
-        tvEstimatedBill.setText(String.format(Locale.getDefault(), "Rs. %.0f", finalEstimatedBill));
+        // Hero Card Updates
+        tvEstimatedBill.setText(String.format(Locale.getDefault(), "Rs. %.0f", finalBill));
         tvDailyCost.setText(String.format(Locale.getDefault(), "Est. Daily Cost: Rs. %.2f / day", dailyCost));
 
-        // Update Itemized Breakdown Views
+        // Itemized Breakdown Updates
         tvTotalUnits.setText(String.format(Locale.getDefault(), "%.1f kWh", totalUnits));
-        tvBaseCost.setText(String.format(Locale.getDefault(), "Rs. %.2f", baseCost));
+        tvBaseCost.setText(String.format(Locale.getDefault(), "Rs. %.2f", baseEnergyCost));
         tvFixedChargesDisplay.setText(String.format(Locale.getDefault(), "Rs. %.2f", fixed));
         tvAdditionalChargesDisplay.setText(String.format(Locale.getDefault(), "Rs. %.2f", additional));
-        tvTaxChargesDisplay.setText(String.format(Locale.getDefault(), "Rs. %.2f", tax));
-        tvFinalBill.setText(String.format(Locale.getDefault(), "Rs. %.2f", finalEstimatedBill));
+        tvCustomChargesDisplay.setText(String.format(Locale.getDefault(), "Rs. %.2f", custom));
+        tvTaxLabel.setText(String.format(Locale.getDefault(), "Sales Tax / GST (%.1f%%):", taxPercent));
+        tvTaxChargesDisplay.setText(String.format(Locale.getDefault(), "Rs. %.2f", taxAmount));
+        tvFinalBill.setText(String.format(Locale.getDefault(), "Rs. %.2f", finalBill));
 
-        // Update Appliance-Wise Cost Breakdown List
-        populateApplianceCostBreakdown(applianceList, rate, totalUnits);
+        // Populate Slab-by-Slab Breakdown
+        populateSlabBreakdownUI(slabBreakdown);
+
+        // Populate Appliance-Wise Cost Breakdown
+        float effectiveRate = totalUnits > 0 ? (baseEnergyCost / totalUnits) : preferencesManager.getTariffRate();
+        populateApplianceCostBreakdown(applianceList, effectiveRate, totalUnits);
     }
 
-    private void populateApplianceCostBreakdown(List<Appliance> applianceList, float rate, float totalUnits) {
+    private void populateSlabBreakdownUI(List<SlabBreakdownItem> breakdown) {
+        layoutSlabBreakdownContainer.removeAllViews();
+        if (breakdown != null && !breakdown.isEmpty()) {
+            for (SlabBreakdownItem item : breakdown) {
+                TextView rowTv = new TextView(requireContext());
+                rowTv.setText(String.format(Locale.getDefault(), "• %s: %d kWh × Rs. %.1f = Rs. %.2f",
+                        item.getSlabLabel(), item.getUnitsInSlab(), item.getRate(), item.getCost()));
+                rowTv.setTextColor(getResources().getColor(R.color.primary_green_dark, null));
+                rowTv.setTextSize(13f);
+                rowTv.setPadding(0, 4, 0, 4);
+                layoutSlabBreakdownContainer.addView(rowTv);
+            }
+        }
+    }
+
+    private void populateApplianceCostBreakdown(List<Appliance> applianceList, float effectiveRate, float totalUnits) {
         layoutApplianceBreakdown.removeAllViews();
         if (applianceList == null || applianceList.isEmpty()) {
             TextView emptyTv = new TextView(requireContext());
@@ -241,7 +373,7 @@ public class CalculatorFragment extends Fragment {
                 ProgressBar progressBar = itemRow.findViewById(R.id.progressReportAppliance);
 
                 float appUnits = app.getMonthlyUnits();
-                float appCost = appUnits * rate;
+                float appCost = appUnits * effectiveRate;
                 float percentage = totalUnits > 0 ? (appUnits / totalUnits) * 100.0f : 0.0f;
 
                 tvName.setText(app.getName() + " (" + app.getCategory() + ")");
