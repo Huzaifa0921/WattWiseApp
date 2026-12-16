@@ -13,10 +13,12 @@ public class PreferencesManager {
     private static final String KEY_USER_EMAIL = "user_email";
     private static final String KEY_USER_PASSWORD_HASH = "user_password_hash";
     private static final String KEY_TARIFF_RATE = "tariff_rate";
+    private static final String KEY_FIXED_CHARGES = "fixed_charges";
     private static final String KEY_ADDITIONAL_CHARGES = "additional_charges";
+    private static final String KEY_TAX_CHARGES = "tax_charges";
 
-    private SharedPreferences sharedPreferences;
-    private SharedPreferences.Editor editor;
+    private final SharedPreferences sharedPreferences;
+    private final SharedPreferences.Editor editor;
 
     public PreferencesManager(Context context) {
         sharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -85,13 +87,31 @@ public class PreferencesManager {
         return sharedPreferences.getFloat(KEY_TARIFF_RATE, 35.0f); // Default Rs. 35 per unit
     }
 
+    public void setFixedCharges(float charges) {
+        editor.putFloat(KEY_FIXED_CHARGES, charges);
+        editor.apply();
+    }
+
+    public float getFixedCharges() {
+        return sharedPreferences.getFloat(KEY_FIXED_CHARGES, 150.0f); // Default Rs. 150 fixed charges
+    }
+
     public void setAdditionalCharges(float charges) {
         editor.putFloat(KEY_ADDITIONAL_CHARGES, charges);
         editor.apply();
     }
 
     public float getAdditionalCharges() {
-        return sharedPreferences.getFloat(KEY_ADDITIONAL_CHARGES, 150.0f); // Default Rs. 150 fixed charges
+        return sharedPreferences.getFloat(KEY_ADDITIONAL_CHARGES, 100.0f); // Default Rs. 100 additional charges
+    }
+
+    public void setTaxCharges(float tax) {
+        editor.putFloat(KEY_TAX_CHARGES, tax);
+        editor.apply();
+    }
+
+    public float getTaxCharges() {
+        return sharedPreferences.getFloat(KEY_TAX_CHARGES, 200.0f); // Default Rs. 200 taxes & adjustments
     }
 
     public void clearSession() {
