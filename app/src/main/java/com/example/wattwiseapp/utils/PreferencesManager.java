@@ -3,8 +3,12 @@ package com.example.wattwiseapp.utils;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.example.wattwiseapp.models.TariffSlab;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
 
 public class PreferencesManager {
     private static final String PREF_NAME = "WattWisePrefs";
@@ -12,10 +16,16 @@ public class PreferencesManager {
     private static final String KEY_USER_NAME = "user_name";
     private static final String KEY_USER_EMAIL = "user_email";
     private static final String KEY_USER_PASSWORD_HASH = "user_password_hash";
-    private static final String KEY_TARIFF_RATE = "tariff_rate";
+    
+    private static final String KEY_TARIFF_MODE = "tariff_mode"; // "FLAT" or "SLAB"
+    private static final String KEY_TARIFF_RATE = "tariff_rate"; // Flat rate
     private static final String KEY_FIXED_CHARGES = "fixed_charges";
-    private static final String KEY_ADDITIONAL_CHARGES = "additional_charges";
-    private static final String KEY_TAX_CHARGES = "tax_charges";
+    private static final String KEY_ADDITIONAL_CHARGES = "additional_charges"; // Fuel Adjustments
+    private static final String KEY_CUSTOM_CHARGES = "custom_charges"; // TV Fee / Duty
+    private static final String KEY_TAX_PERCENTAGE = "tax_percentage"; // Sales Tax / GST %
+    private static final String KEY_SLABS_DATA = "slabs_data";
+
+    private static final String DEFAULT_SLABS_DATA = "1-100:18.0;101-200:24.0;201-300:32.0;301-700:42.0;701-MAX:50.0";
 
     private final SharedPreferences sharedPreferences;
     private final SharedPreferences.Editor editor;
@@ -78,13 +88,22 @@ public class PreferencesManager {
         return hashPassword(inputPassword).equals(savedHash);
     }
 
+    public void setTariffMode(String mode) {
+        editor.putString(KEY_TARIFF_MODE, mode);
+        editor.apply();
+    }
+
+    public String getTariffMode() {
+        return sharedPreferences.getString(KEY_TARIFF_MODE, "SLAB"); // Default SLAB for Pakistan tariffs
+    }
+
     public void setTariffRate(float rate) {
         editor.putFloat(KEY_TARIFF_RATE, rate);
         editor.apply();
     }
 
     public float getTariffRate() {
-        return sharedPreferences.getFloat(KEY_TARIFF_RATE, 35.0f); // Default Rs. 35 per unit
+        return sharedPreferences.getFloat(KEY_TARIFF_RATE, 35.0f); // Default Flat Rate
     }
 
     public void setFixedCharges(float charges) {
@@ -93,7 +112,7 @@ public class PreferencesManager {
     }
 
     public float getFixedCharges() {
-        return sharedPreferences.getFloat(KEY_FIXED_CHARGES, 150.0f); // Default Rs. 150 fixed charges
+        return sharedPreferences.getFloat(KEY_FIXED_CHARGES, 150.0f);
     }
 
     public void setAdditionalCharges(float charges) {
@@ -102,16 +121,70 @@ public class PreferencesManager {
     }
 
     public float getAdditionalCharges() {
-        return sharedPreferences.getFloat(KEY_ADDITIONAL_CHARGES, 100.0f); // Default Rs. 100 additional charges
+        return sharedPreferences.getFloat(KEY_ADDITIONAL_CHARGES, 100.0f); // FPA
     }
 
-    public void setTaxCharges(float tax) {
-        editor.putFloat(KEY_TAX_CHARGES, tax);
+    public void setCustomCharges(float charges) {
+        editor.putFloat(KEY_CUSTOM_CHARGES, charges);
         editor.apply();
     }
 
-    public float getTaxCharges() {
-        return sharedPreferences.getFloat(KEY_TAX_CHARGES, 200.0f); // Default Rs. 200 taxes & adjustments
+    public float getCustomCharges() {
+        return sharedPreferences.getFloat(KEY_CUSTOM_CHARGES, 50.0f); // TV Fee / Duty
+    }
+
+    public void setTaxPercentage(float percentage) {
+        editor.putFloat(KEY_TAX_PERCENTAGE, percentage);
+        editor.apply();
+    }
+
+    public float getTaxPercentage() {
+        return sharedPreferences.getFloat(KEY_TAX_PERCENTAGE, 17.0f); // Default 17% GST
+    }
+
+    public void setSlabsData(String slabsData) {
+        editor.putString(KEY_SLABS_DATA, slabsData);
+        editor.apply();
+    }
+
+    public String getSlabsData() {
+        return sharedPreferences.getString(KEY_SLABS_DATA, DEFAULT_SLABS_DATA);
+    }
+
+    public List<TariffSlab> getSlabList() {
+        List<TariffSlab> list = new ArrayList<>();
+        String data = getSlabsData();
+        if (data != null && !data.isEmpty()) {
+            String[] tokens = data.split(";");
+            for (String token : tokens) {
+                TariffSlab slab = TariffSlab.parseSerialized(token);
+                if (slab != null) {
+                    list.add(slab);
+                }
+            }
+        }
+        if (list.isEmpty()) {
+            // Fallback default slabs
+            list.add(new TariffSlab(1, 100, 18.0f));
+            list.add(new TariffSlab(101, 200, 24.0f));
+            list.add(new TariffSlab(201, 300, 32.0f));
+            list.add(new TariffSlab(301, 700, 42.0f));
+            list.add(new TariffSlab(701, -1, 50.0f));
+        }
+        return list;
+    }
+
+    public void setSlabList(List<TariffSlab> list) {
+        StringBuilder sb = new StringBuilder();
+        if (list != null) {
+            for (int i = 0; i < list.size(); i++) {
+                sb.append(list.get(i).getSerialized());
+                if (i < list.size() - 1) {
+                    sb.append(";");
+                }
+            }
+        }
+        setSlabsData(sb.toString());
     }
 
     public void clearSession() {
