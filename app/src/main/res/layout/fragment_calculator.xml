@@ -75,7 +75,7 @@
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
-        <!-- Settings & Charges Configuration Card -->
+        <!-- Tariff & Charges Configuration Card -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -103,38 +103,131 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="6dp"
-                    android:text="Select Electricity Tariff Rate"
+                    android:text="Select Tariff Mode"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <Spinner
-                    android:id="@+id/spinnerTariff"
+                    android:id="@+id/spinnerTariffMode"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginBottom="14dp"
                     android:background="@drawable/spinner_background"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                <!-- Flat Rate Container -->
+                <LinearLayout
+                    android:id="@+id/layoutFlatTariffSettings"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
-                    app:boxStrokeColor="@color/primary_green"
-                    app:hintTextColor="@color/primary_green">
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etCustomTariff"
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:text="Select Flat Electricity Rate"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/spinnerTariff"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginBottom="12dp"
+                        android:background="@drawable/spinner_background"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Per-Unit Tariff Rate (Rs./unit)"
-                        android:inputType="numberDecimal"
-                        android:maxLines="1"
-                        android:textColor="@color/text_primary"
-                        android:textSize="15sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:layout_marginBottom="10dp"
+                        app:boxStrokeColor="@color/primary_green"
+                        app:hintTextColor="@color/primary_green">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etCustomTariff"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Per-Unit Flat Tariff Rate (Rs./unit)"
+                            android:inputType="numberDecimal"
+                            android:maxLines="1"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+
+                <!-- Configurable Slab-Based Tariff Container -->
+                <LinearLayout
+                    android:id="@+id/layoutSlabTariffSettings"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Configurable Tariff Slabs"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnResetSlabs"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="Reset Slabs"
+                            android:textColor="@color/primary_green"
+                            android:textSize="11sp"
+                            app:strokeColor="@color/primary_green" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layoutSlabListContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <Button
+                        android:id="@+id/btnAddSlab"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="12dp"
+                        android:text="+ Add Tariff Slab"
+                        android:textColor="@color/primary_green"
+                        android:textSize="13sp"
+                        app:strokeColor="@color/primary_green" />
+                </LinearLayout>
+
+                <!-- Additional Bill Component Settings -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="Additional Bill Components &amp; Taxes"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -148,7 +241,7 @@
                         android:id="@+id/etFixedCharges"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Fixed Monthly Charges (Rs.)"
+                        android:hint="Fixed Monthly Charges (Meter/Line Rs.)"
                         android:inputType="numberDecimal"
                         android:maxLines="1"
                         android:textColor="@color/text_primary"
@@ -167,7 +260,26 @@
                         android:id="@+id/etAdditionalCharges"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Additional Configurable Charges (Rs.)"
+                        android:hint="Fuel &amp; Energy Adjustments (FPA Rs.)"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    app:boxStrokeColor="@color/primary_green"
+                    app:hintTextColor="@color/primary_green">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etCustomCharges"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Other Custom Charges (TV Fee/Duty Rs.)"
                         android:inputType="numberDecimal"
                         android:maxLines="1"
                         android:textColor="@color/text_primary"
@@ -183,10 +295,10 @@
                     app:hintTextColor="@color/primary_green">
 
                     <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etTaxCharges"
+                        android:id="@+id/etTaxPercentage"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Taxes &amp; Fuel Adjustments (Rs.)"
+                        android:hint="Sales Tax / GST Percentage (%)"
                         android:inputType="numberDecimal"
                         android:maxLines="1"
                         android:textColor="@color/text_primary"
@@ -198,7 +310,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:backgroundTint="@color/primary_green"
-                    android:text="Save &amp; Recalculate Bill"
+                    android:text="Save Tariff Configuration &amp; Recalculate"
                     android:textColor="@color/white"
                     android:textSize="15sp"
                     android:textStyle="bold"
@@ -255,6 +367,15 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
+                <!-- Itemized Slab Breakdown Container -->
+                <LinearLayout
+                    android:id="@+id/layoutSlabBreakdownContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="6dp"
+                    android:orientation="vertical" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -265,7 +386,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Base Electricity Cost:"
+                        android:text="Base Energy Cost:"
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -313,7 +434,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Additional Charges:"
+                        android:text="Fuel &amp; Energy Adjustments (FPA):"
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -337,7 +458,32 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Taxes &amp; Adjustments:"
+                        android:text="Other Custom Charges / Duty:"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvCalcCustomCharges"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Rs. 50.00"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvCalcTaxLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Sales Tax / GST (17%):"
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -345,7 +491,7 @@
                         android:id="@+id/tvCalcTaxCharges"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Rs. 200.00"
+                        android:text="Rs. 0.00"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -367,7 +513,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Final Estimated Bill:"
+                        android:text="Final Estimated Monthly Bill:"
                         android:textColor="@color/primary_green"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -414,7 +560,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
-                    <!-- Dynamically populated appliance rows with monthly kWh & cost -->
+                    <!-- Dynamically populated appliance rows -->
                 </LinearLayout>
 
             </LinearLayout>
