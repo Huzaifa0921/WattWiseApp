@@ -20,6 +20,7 @@ import androidx.fragment.app.Fragment;
 import com.example.wattwiseapp.R;
 import com.example.wattwiseapp.database.DatabaseHelper;
 import com.example.wattwiseapp.models.Appliance;
+import com.example.wattwiseapp.utils.BillHistoryManager;
 import com.example.wattwiseapp.utils.CalculatorUtils;
 import com.example.wattwiseapp.utils.PreferencesManager;
 
@@ -78,6 +79,11 @@ public class ReportsFragment extends Fragment {
         btnFilterWeekly = view.findViewById(R.id.btnFilterWeekly);
         btnFilterMonthly = view.findViewById(R.id.btnFilterMonthly);
         btnFilterYearly = view.findViewById(R.id.btnFilterYearly);
+
+        Button btnReportBillHistory = view.findViewById(R.id.btnReportBillHistory);
+        if (btnReportBillHistory != null) {
+            btnReportBillHistory.setOnClickListener(v -> BillHistoryManager.showBillHistoryDialog(requireContext(), databaseHelper));
+        }
 
         layoutVisualConsumptionChart = view.findViewById(R.id.layoutVisualConsumptionChart);
         layoutCategoryBreakdown = view.findViewById(R.id.layoutCategoryBreakdown);
