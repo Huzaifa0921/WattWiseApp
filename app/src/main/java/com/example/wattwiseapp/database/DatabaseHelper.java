@@ -7,13 +7,14 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import com.example.wattwiseapp.models.Appliance;
+import com.example.wattwiseapp.models.BillHistoryRecord;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "WattWiseDB";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
     public static final String TABLE_APPLIANCES = "appliances";
     public static final String COLUMN_ID = "id";
@@ -34,6 +35,38 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             + COLUMN_DAYS_PER_MONTH + " INTEGER"
             + ")";
 
+    // Bill History Table
+    public static final String TABLE_BILL_HISTORY = "bill_history";
+    public static final String COL_HIST_ID = "id";
+    public static final String COL_HIST_DATE = "calc_date";
+    public static final String COL_HIST_PERIOD = "billing_period";
+    public static final String COL_HIST_UNITS = "total_units";
+    public static final String COL_HIST_BILL = "estimated_bill";
+    public static final String COL_HIST_TARIFF_MODE = "tariff_mode";
+    public static final String COL_HIST_TARIFF_RATE = "tariff_rate";
+    public static final String COL_HIST_FIXED = "fixed_charges";
+    public static final String COL_HIST_ADDITIONAL = "additional_charges";
+    public static final String COL_HIST_CUSTOM = "custom_charges";
+    public static final String COL_HIST_TAX = "tax_amount";
+    public static final String COL_HIST_APP_COUNT = "appliance_count";
+    public static final String COL_HIST_SNAPSHOT = "snapshot_details";
+
+    private static final String CREATE_TABLE_BILL_HISTORY = "CREATE TABLE " + TABLE_BILL_HISTORY + "("
+            + COL_HIST_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+            + COL_HIST_DATE + " TEXT, "
+            + COL_HIST_PERIOD + " TEXT, "
+            + COL_HIST_UNITS + " REAL, "
+            + COL_HIST_BILL + " REAL, "
+            + COL_HIST_TARIFF_MODE + " TEXT, "
+            + COL_HIST_TARIFF_RATE + " REAL, "
+            + COL_HIST_FIXED + " REAL, "
+            + COL_HIST_ADDITIONAL + " REAL, "
+            + COL_HIST_CUSTOM + " REAL, "
+            + COL_HIST_TAX + " REAL, "
+            + COL_HIST_APP_COUNT + " INTEGER, "
+            + COL_HIST_SNAPSHOT + " TEXT"
+            + ")";
+
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
@@ -41,17 +74,22 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL(CREATE_TABLE_APPLIANCES);
+        db.execSQL(CREATE_TABLE_BILL_HISTORY);
         insertDefaultAppliances(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_APPLIANCES);
-        onCreate(db);
+        if (oldVersion < 2) {
+            db.execSQL(CREATE_TABLE_BILL_HISTORY);
+        } else {
+            db.execSQL("DROP TABLE IF EXISTS " + TABLE_APPLIANCES);
+            db.execSQL("DROP TABLE IF EXISTS " + TABLE_BILL_HISTORY);
+            onCreate(db);
+        }
     }
 
     private void insertDefaultAppliances(SQLiteDatabase db) {
-        // Predefined appliances as requested
         addApplianceDirect(db, new Appliance("LED Bulb", "Lighting", 15, 5, 6, 30));
         addApplianceDirect(db, new Appliance("Fan", "Cooling", 80, 3, 10, 30));
         addApplianceDirect(db, new Appliance("Refrigerator", "Kitchen", 200, 1, 24, 30));
@@ -130,6 +168,65 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public void deleteAppliance(int id) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.delete(TABLE_APPLIANCES, COLUMN_ID + " = ?", new String[]{String.valueOf(id)});
+        db.close();
+    }
+
+    // --- BILL HISTORY DATABASE OPERATIONS ---
+
+    public long insertBillHistory(BillHistoryRecord record) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_HIST_DATE, record.getCalcDate());
+        values.put(COL_HIST_PERIOD, record.getBillingPeriod());
+        values.put(COL_HIST_UNITS, record.getTotalUnits());
+        values.put(COL_HIST_BILL, record.getEstimatedBill());
+        values.put(COL_HIST_TARIFF_MODE, record.getTariffMode());
+        values.put(COL_HIST_TARIFF_RATE, record.getTariffRate());
+        values.put(COL_HIST_FIXED, record.getFixedCharges());
+        values.put(COL_HIST_ADDITIONAL, record.getAdditionalCharges());
+        values.put(COL_HIST_CUSTOM, record.getCustomCharges());
+        values.put(COL_HIST_TAX, record.getTaxAmount());
+        values.put(COL_HIST_APP_COUNT, record.getApplianceCount());
+        values.put(COL_HIST_SNAPSHOT, record.getSnapshotDetails());
+
+        long id = db.insert(TABLE_BILL_HISTORY, null, values);
+        db.close();
+        return id;
+    }
+
+    public List<BillHistoryRecord> getAllBillHistory() {
+        List<BillHistoryRecord> list = new ArrayList<>();
+        String selectQuery = "SELECT * FROM " + TABLE_BILL_HISTORY + " ORDER BY " + COL_HIST_ID + " DESC";
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery(selectQuery, null);
+
+        if (cursor.moveToFirst()) {
+            do {
+                int id = cursor.getInt(cursor.getColumnIndexOrThrow(COL_HIST_ID));
+                String date = cursor.getString(cursor.getColumnIndexOrThrow(COL_HIST_DATE));
+                String period = cursor.getString(cursor.getColumnIndexOrThrow(COL_HIST_PERIOD));
+                float units = cursor.getFloat(cursor.getColumnIndexOrThrow(COL_HIST_UNITS));
+                float bill = cursor.getFloat(cursor.getColumnIndexOrThrow(COL_HIST_BILL));
+                String mode = cursor.getString(cursor.getColumnIndexOrThrow(COL_HIST_TARIFF_MODE));
+                float rate = cursor.getFloat(cursor.getColumnIndexOrThrow(COL_HIST_TARIFF_RATE));
+                float fixed = cursor.getFloat(cursor.getColumnIndexOrThrow(COL_HIST_FIXED));
+                float additional = cursor.getFloat(cursor.getColumnIndexOrThrow(COL_HIST_ADDITIONAL));
+                float custom = cursor.getFloat(cursor.getColumnIndexOrThrow(COL_HIST_CUSTOM));
+                float tax = cursor.getFloat(cursor.getColumnIndexOrThrow(COL_HIST_TAX));
+                int appCount = cursor.getInt(cursor.getColumnIndexOrThrow(COL_HIST_APP_COUNT));
+                String snapshot = cursor.getString(cursor.getColumnIndexOrThrow(COL_HIST_SNAPSHOT));
+
+                list.add(new BillHistoryRecord(id, date, period, units, bill, mode, rate, fixed, additional, custom, tax, appCount, snapshot));
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        db.close();
+        return list;
+    }
+
+    public void deleteBillHistory(int id) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.delete(TABLE_BILL_HISTORY, COL_HIST_ID + " = ?", new String[]{String.valueOf(id)});
         db.close();
     }
 }
