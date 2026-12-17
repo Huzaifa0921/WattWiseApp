@@ -26,6 +26,7 @@ import com.example.wattwiseapp.database.DatabaseHelper;
 import com.example.wattwiseapp.models.Appliance;
 import com.example.wattwiseapp.models.SlabBreakdownItem;
 import com.example.wattwiseapp.models.TariffSlab;
+import com.example.wattwiseapp.utils.BillHistoryManager;
 import com.example.wattwiseapp.utils.CalculatorUtils;
 import com.example.wattwiseapp.utils.PreferencesManager;
 import com.google.android.material.textfield.TextInputEditText;
@@ -92,6 +93,18 @@ public class CalculatorFragment extends Fragment {
         etCustomCharges = view.findViewById(R.id.etCustomCharges);
         etTaxPercentage = view.findViewById(R.id.etTaxPercentage);
         btnSaveCalculator = view.findViewById(R.id.btnSaveCalculator);
+
+        Button btnArchiveBill = view.findViewById(R.id.btnArchiveBill);
+        Button btnViewBillHistory = view.findViewById(R.id.btnViewBillHistory);
+
+        btnArchiveBill.setOnClickListener(v -> {
+            BillHistoryManager.archiveCurrentBill(requireContext(), databaseHelper, preferencesManager);
+            Toast.makeText(requireContext(), "Current Bill Calculation Archived to History!", Toast.LENGTH_SHORT).show();
+        });
+
+        btnViewBillHistory.setOnClickListener(v -> {
+            BillHistoryManager.showBillHistoryDialog(requireContext(), databaseHelper);
+        });
 
         tvTotalUnits = view.findViewById(R.id.tvCalcTotalUnits);
         layoutSlabBreakdownContainer = view.findViewById(R.id.layoutSlabBreakdownContainer);
