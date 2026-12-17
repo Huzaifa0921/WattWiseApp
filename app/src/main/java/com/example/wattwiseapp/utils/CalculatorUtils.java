@@ -95,6 +95,19 @@ public class CalculatorUtils {
         return highest;
     }
 
+    public static Appliance getLowestConsumingAppliance(List<Appliance> appliances) {
+        if (appliances == null || appliances.isEmpty()) {
+            return null;
+        }
+        Appliance lowest = appliances.get(0);
+        for (Appliance app : appliances) {
+            if (app.getMonthlyUnits() < lowest.getMonthlyUnits()) {
+                lowest = app;
+            }
+        }
+        return lowest;
+    }
+
     public static String validateSlabs(List<TariffSlab> slabs) {
         if (slabs == null || slabs.isEmpty()) {
             return "At least one tariff slab must be defined.";
