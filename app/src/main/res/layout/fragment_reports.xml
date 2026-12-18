@@ -24,17 +24,31 @@
                 android:layout_weight="1"
                 android:text="Reports &amp; Analytics"
                 android:textColor="@color/primary_green"
-                android:textSize="22sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnExportPdfReport"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginEnd="6dp"
+                android:backgroundTint="@color/primary_green"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Export PDF"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:cornerRadius="19dp" />
 
             <Button
                 android:id="@+id/btnReportBillHistory"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="Bill History"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="History"
                 android:textColor="@color/primary_green"
                 android:textSize="12sp"
                 android:textStyle="bold"
