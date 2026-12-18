@@ -11,6 +11,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -22,8 +23,10 @@ import com.example.wattwiseapp.database.DatabaseHelper;
 import com.example.wattwiseapp.models.Appliance;
 import com.example.wattwiseapp.utils.BillHistoryManager;
 import com.example.wattwiseapp.utils.CalculatorUtils;
+import com.example.wattwiseapp.utils.PdfReportGenerator;
 import com.example.wattwiseapp.utils.PreferencesManager;
 
+import java.io.File;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -79,6 +82,19 @@ public class ReportsFragment extends Fragment {
         btnFilterWeekly = view.findViewById(R.id.btnFilterWeekly);
         btnFilterMonthly = view.findViewById(R.id.btnFilterMonthly);
         btnFilterYearly = view.findViewById(R.id.btnFilterYearly);
+
+        Button btnExportPdfReport = view.findViewById(R.id.btnExportPdfReport);
+        if (btnExportPdfReport != null) {
+            btnExportPdfReport.setOnClickListener(v -> {
+                File pdfFile = PdfReportGenerator.generatePdfReport(requireContext(), databaseHelper, preferencesManager);
+                if (pdfFile != null && pdfFile.exists()) {
+                    Toast.makeText(requireContext(), "PDF Generated: " + pdfFile.getName(), Toast.LENGTH_SHORT).show();
+                    PdfReportGenerator.sharePdfReport(requireContext(), pdfFile);
+                } else {
+                    Toast.makeText(requireContext(), "Failed to generate PDF report", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
 
         Button btnReportBillHistory = view.findViewById(R.id.btnReportBillHistory);
         if (btnReportBillHistory != null) {
