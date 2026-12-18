@@ -19,6 +19,7 @@ import com.example.wattwiseapp.R;
 import com.example.wattwiseapp.database.DatabaseHelper;
 import com.example.wattwiseapp.models.Appliance;
 import com.example.wattwiseapp.utils.CalculatorUtils;
+import com.example.wattwiseapp.utils.EnergySavingsManager;
 import com.example.wattwiseapp.utils.PreferencesManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -84,6 +85,11 @@ public class HomeFragment extends Fragment {
         btnQuickAdd.setOnClickListener(v -> navigateToTab(R.id.nav_appliances));
         btnQuickCalc.setOnClickListener(v -> navigateToTab(R.id.nav_calculator));
         btnQuickReports.setOnClickListener(v -> navigateToTab(R.id.nav_reports));
+
+        Button btnHomeEnergySavings = getView() != null ? getView().findViewById(R.id.btnHomeEnergySavings) : null;
+        if (btnHomeEnergySavings != null) {
+            btnHomeEnergySavings.setOnClickListener(v -> EnergySavingsManager.showEnergySavingsDialog(requireContext(), databaseHelper, preferencesManager));
+        }
     }
 
     private void navigateToTab(int navItemId) {
