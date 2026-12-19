@@ -14,6 +14,7 @@ import com.example.wattwiseapp.fragments.CalculatorFragment;
 import com.example.wattwiseapp.fragments.HomeFragment;
 import com.example.wattwiseapp.fragments.ProfileFragment;
 import com.example.wattwiseapp.fragments.ReportsFragment;
+import com.example.wattwiseapp.utils.PreferencesManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
 
@@ -26,6 +27,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Log.d(TAG, "onCreate()");
+        PreferencesManager prefs = new PreferencesManager(this);
+        PreferencesManager.applyThemeMode(prefs.getThemeMode());
         setContentView(R.layout.activity_main);
 
         bottomNavigationView = findViewById(R.id.bottomNavigationView);

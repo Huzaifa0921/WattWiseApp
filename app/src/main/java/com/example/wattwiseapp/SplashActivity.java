@@ -14,6 +14,8 @@ public class SplashActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        PreferencesManager preferencesManager = new PreferencesManager(this);
+        PreferencesManager.applyThemeMode(preferencesManager.getThemeMode());
         setContentView(R.layout.activity_splash);
 
         new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
