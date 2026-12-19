@@ -24,7 +24,9 @@ import androidx.fragment.app.Fragment;
 import com.example.wattwiseapp.LoginActivity;
 import com.example.wattwiseapp.R;
 import com.example.wattwiseapp.database.DatabaseHelper;
+import com.example.wattwiseapp.utils.NotificationHelper;
 import com.example.wattwiseapp.utils.PreferencesManager;
+import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.android.material.textfield.TextInputEditText;
 
 public class ProfileFragment extends Fragment {
@@ -76,6 +78,28 @@ public class ProfileFragment extends Fragment {
         btnClearBillHistory = view.findViewById(R.id.btnClearBillHistory);
         btnBackupData = view.findViewById(R.id.btnBackupData);
         btnLogout = view.findViewById(R.id.btnLogout);
+
+        SwitchMaterial switchNotifications = view.findViewById(R.id.switchNotifications);
+        Button btnTriggerReminders = view.findViewById(R.id.btnTriggerReminders);
+
+        if (switchNotifications != null) {
+            switchNotifications.setChecked(preferencesManager.isNotificationsEnabled());
+            switchNotifications.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                preferencesManager.setNotificationsEnabled(isChecked);
+                Toast.makeText(requireContext(), isChecked ? "Notifications Enabled" : "Notifications Disabled", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        if (btnTriggerReminders != null) {
+            btnTriggerReminders.setOnClickListener(v -> {
+                if (!preferencesManager.isNotificationsEnabled()) {
+                    Toast.makeText(requireContext(), "Please enable notifications first.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                NotificationHelper.triggerReminders(requireContext(), databaseHelper, preferencesManager);
+                Toast.makeText(requireContext(), "Reminders & Energy Alerts Sent!", Toast.LENGTH_SHORT).show();
+            });
+        }
 
         setupThemeSpinner();
         setupCurrencySpinner();

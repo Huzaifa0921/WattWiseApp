@@ -220,6 +220,57 @@
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
+        <!-- Notifications & Reminders Card -->
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            app:cardBackgroundColor="@color/card_background"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Notifications &amp; Reminders"
+                    android:textColor="@color/primary_green"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchNotifications"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:checked="true"
+                    android:text="Enable Bill Reviews &amp; Energy Alerts"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    app:thumbTint="@color/primary_green"
+                    app:trackTint="@color/primary_green_light" />
+
+                <Button
+                    android:id="@+id/btnTriggerReminders"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:text="Test Reminders &amp; Alerts"
+                    android:textColor="@color/primary_green"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="23dp"
+                    app:strokeColor="@color/primary_green" />
+
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
         <!-- Currency & Data Management Card -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
