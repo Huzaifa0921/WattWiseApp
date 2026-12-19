@@ -3,6 +3,8 @@ package com.example.wattwiseapp.utils;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import androidx.appcompat.app.AppCompatDelegate;
+
 import com.example.wattwiseapp.models.TariffSlab;
 
 import java.nio.charset.StandardCharsets;
@@ -24,6 +26,9 @@ public class PreferencesManager {
     private static final String KEY_CUSTOM_CHARGES = "custom_charges"; // TV Fee / Duty
     private static final String KEY_TAX_PERCENTAGE = "tax_percentage"; // Sales Tax / GST %
     private static final String KEY_SLABS_DATA = "slabs_data";
+
+    private static final String KEY_THEME_MODE = "theme_mode"; // 0 = SYSTEM, 1 = LIGHT, 2 = DARK
+    private static final String KEY_CURRENCY_SYMBOL = "currency_symbol"; // Default "Rs."
 
     private static final String DEFAULT_SLABS_DATA = "1-100:18.0;101-200:24.0;201-300:32.0;301-700:42.0;701-MAX:50.0";
 
@@ -164,7 +169,6 @@ public class PreferencesManager {
             }
         }
         if (list.isEmpty()) {
-            // Fallback default slabs
             list.add(new TariffSlab(1, 100, 18.0f));
             list.add(new TariffSlab(101, 200, 24.0f));
             list.add(new TariffSlab(201, 300, 32.0f));
@@ -185,6 +189,37 @@ public class PreferencesManager {
             }
         }
         setSlabsData(sb.toString());
+    }
+
+    // --- THEME & CURRENCY PREFERENCES ---
+
+    public void setThemeMode(int mode) {
+        editor.putInt(KEY_THEME_MODE, mode);
+        editor.apply();
+        applyThemeMode(mode);
+    }
+
+    public int getThemeMode() {
+        return sharedPreferences.getInt(KEY_THEME_MODE, 0); // 0 = SYSTEM, 1 = LIGHT, 2 = DARK
+    }
+
+    public static void applyThemeMode(int mode) {
+        if (mode == 1) {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        } else if (mode == 2) {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        } else {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        }
+    }
+
+    public void setCurrencySymbol(String symbol) {
+        editor.putString(KEY_CURRENCY_SYMBOL, symbol);
+        editor.apply();
+    }
+
+    public String getCurrencySymbol() {
+        return sharedPreferences.getString(KEY_CURRENCY_SYMBOL, "Rs.");
     }
 
     public void clearSession() {

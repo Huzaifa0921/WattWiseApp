@@ -229,4 +229,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.delete(TABLE_BILL_HISTORY, COL_HIST_ID + " = ?", new String[]{String.valueOf(id)});
         db.close();
     }
+
+    public void deleteAllBillHistory() {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.delete(TABLE_BILL_HISTORY, null, null);
+        db.close();
+    }
 }
