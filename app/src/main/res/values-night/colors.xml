@@ -9,9 +9,12 @@
     <color name="card_background">#1E1E1E</color>
     <color name="text_primary">#FFFFFF</color>
     <color name="text_secondary">#B0B0B0</color>
-    <color name="black">#FFFFFF</color>
-    <color name="white">#FFFFFF</color>
+    <color name="text_hint">#9E9E9E</color>
+    <color name="border_color">#404040</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
     <color name="red_error">#EF5350</color>
-    <color name="divider_color">#2C2C2C</color>
+    <color name="divider_color">#404040</color>
     <color name="input_box_bg">#252525</color>
+    <color name="spinner_dropdown_bg">#252525</color>
 </resources>
