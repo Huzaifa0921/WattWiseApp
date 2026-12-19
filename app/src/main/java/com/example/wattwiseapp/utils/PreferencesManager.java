@@ -29,6 +29,7 @@ public class PreferencesManager {
 
     private static final String KEY_THEME_MODE = "theme_mode"; // 0 = SYSTEM, 1 = LIGHT, 2 = DARK
     private static final String KEY_CURRENCY_SYMBOL = "currency_symbol"; // Default "Rs."
+    private static final String KEY_NOTIFICATIONS_ENABLED = "notifications_enabled";
 
     private static final String DEFAULT_SLABS_DATA = "1-100:18.0;101-200:24.0;201-300:32.0;301-700:42.0;701-MAX:50.0";
 
@@ -220,6 +221,15 @@ public class PreferencesManager {
 
     public String getCurrencySymbol() {
         return sharedPreferences.getString(KEY_CURRENCY_SYMBOL, "Rs.");
+    }
+
+    public void setNotificationsEnabled(boolean enabled) {
+        editor.putBoolean(KEY_NOTIFICATIONS_ENABLED, enabled);
+        editor.apply();
+    }
+
+    public boolean isNotificationsEnabled() {
+        return sharedPreferences.getBoolean(KEY_NOTIFICATIONS_ENABLED, true);
     }
 
     public void clearSession() {
