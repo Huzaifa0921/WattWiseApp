@@ -1,5 +1,8 @@
 package com.example.wattwiseapp;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.MenuItem;
@@ -14,6 +17,7 @@ import com.example.wattwiseapp.fragments.CalculatorFragment;
 import com.example.wattwiseapp.fragments.HomeFragment;
 import com.example.wattwiseapp.fragments.ProfileFragment;
 import com.example.wattwiseapp.fragments.ReportsFragment;
+import com.example.wattwiseapp.utils.NotificationHelper;
 import com.example.wattwiseapp.utils.PreferencesManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
@@ -29,6 +33,12 @@ public class MainActivity extends AppCompatActivity {
         Log.d(TAG, "onCreate()");
         PreferencesManager prefs = new PreferencesManager(this);
         PreferencesManager.applyThemeMode(prefs.getThemeMode());
+        NotificationHelper.createNotificationChannel(this);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
         setContentView(R.layout.activity_main);
 
         bottomNavigationView = findViewById(R.id.bottomNavigationView);
