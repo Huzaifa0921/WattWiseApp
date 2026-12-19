@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary_green">#4CAF50</color>
+    <color name="primary_green_dark">#81C784</color>
+    <color name="primary_green_light">#1E3A20</color>
+    <color name="accent_yellow">#FFD54F</color>
+    <color name="accent_yellow_dark">#FFE082</color>
+    <color name="background_light">#121212</color>
+    <color name="card_background">#1E1E1E</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#B0B0B0</color>
+    <color name="black">#FFFFFF</color>
+    <color name="white">#FFFFFF</color>
+    <color name="red_error">#EF5350</color>
+    <color name="divider_color">#2C2C2C</color>
+    <color name="input_box_bg">#252525</color>
+</resources>
