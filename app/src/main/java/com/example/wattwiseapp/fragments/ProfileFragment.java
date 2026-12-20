@@ -34,7 +34,7 @@ public class ProfileFragment extends Fragment {
     private static final String TAG = "ProfileFragment";
     private TextView tvInitials, tvNameDisplay, tvEmailDisplay;
     private TextInputEditText etName, etEmail;
-    private Spinner spinnerThemeMode, spinnerCurrency;
+    private Spinner spinnerThemeMode;
     private Button btnSaveProfile, btnClearBillHistory, btnBackupData, btnLogout;
     private PreferencesManager preferencesManager;
     private DatabaseHelper databaseHelper;
@@ -72,7 +72,6 @@ public class ProfileFragment extends Fragment {
         etEmail = view.findViewById(R.id.etProfileEmail);
 
         spinnerThemeMode = view.findViewById(R.id.spinnerThemeMode);
-        spinnerCurrency = view.findViewById(R.id.spinnerCurrency);
 
         btnSaveProfile = view.findViewById(R.id.btnSaveProfile);
         btnClearBillHistory = view.findViewById(R.id.btnClearBillHistory);
@@ -102,7 +101,6 @@ public class ProfileFragment extends Fragment {
         }
 
         setupThemeSpinner();
-        setupCurrencySpinner();
         setupActionListeners();
 
         loadProfileData();
@@ -123,39 +121,6 @@ public class ProfileFragment extends Fragment {
                 if (position != preferencesManager.getThemeMode()) {
                     preferencesManager.setThemeMode(position);
                     Toast.makeText(requireContext(), "App Theme Updated!", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
-    }
-
-    private void setupCurrencySpinner() {
-        String[] currencies = {"PKR (Rs.) - Pakistani Rupee", "USD ($) - US Dollar", "EUR (€) - Euro", "GBP (£) - British Pound", "AED (AED) - UAE Dirham"};
-        ArrayAdapter<String> currencyAdapter = new ArrayAdapter<>(requireContext(), R.layout.item_spinner, currencies);
-        currencyAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
-        spinnerCurrency.setAdapter(currencyAdapter);
-
-        String currentCurrency = preferencesManager.getCurrencySymbol();
-        if (currentCurrency.contains("$")) spinnerCurrency.setSelection(1);
-        else if (currentCurrency.contains("€")) spinnerCurrency.setSelection(2);
-        else if (currentCurrency.contains("£")) spinnerCurrency.setSelection(3);
-        else if (currentCurrency.contains("AED")) spinnerCurrency.setSelection(4);
-        else spinnerCurrency.setSelection(0);
-
-        spinnerCurrency.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String symbol = "Rs.";
-                if (position == 1) symbol = "$";
-                else if (position == 2) symbol = "€";
-                else if (position == 3) symbol = "£";
-                else if (position == 4) symbol = "AED";
-
-                if (!symbol.equals(preferencesManager.getCurrencySymbol())) {
-                    preferencesManager.setCurrencySymbol(symbol);
-                    Toast.makeText(requireContext(), "Currency Preference Saved: " + symbol, Toast.LENGTH_SHORT).show();
                 }
             }
 
