@@ -19,6 +19,7 @@ import com.example.wattwiseapp.R;
 import com.example.wattwiseapp.database.DatabaseHelper;
 import com.example.wattwiseapp.models.Appliance;
 import com.example.wattwiseapp.utils.CalculatorUtils;
+import com.example.wattwiseapp.utils.ElectricityPredictor;
 import com.example.wattwiseapp.utils.EnergySavingsManager;
 import com.example.wattwiseapp.utils.PreferencesManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -35,6 +36,11 @@ public class HomeFragment extends Fragment {
     private LinearLayout layoutRecentActivity;
     private DatabaseHelper databaseHelper;
     private PreferencesManager preferencesManager;
+
+    // AI Electricity Prediction UI fields
+    private LinearLayout layoutAiSuccess;
+    private TextView tvAiPrevConsumption, tvAiPredictedConsumption, tvAiPredictedBill, tvAiTrend, tvAiRecommendation, tvAiError;
+    private Button btnGeneratePrediction;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -76,6 +82,20 @@ public class HomeFragment extends Fragment {
         tvTariffRate = view.findViewById(R.id.tvHomeTariffRate);
         tvFixedCharges = view.findViewById(R.id.tvHomeFixedCharges);
         layoutRecentActivity = view.findViewById(R.id.layoutHomeRecentActivity);
+
+        // AI Prediction UI bindings
+        layoutAiSuccess = view.findViewById(R.id.layoutAiPredictionSuccess);
+        tvAiPrevConsumption = view.findViewById(R.id.tvAiPrevConsumption);
+        tvAiPredictedConsumption = view.findViewById(R.id.tvAiPredictedConsumption);
+        tvAiPredictedBill = view.findViewById(R.id.tvAiPredictedBill);
+        tvAiTrend = view.findViewById(R.id.tvAiTrend);
+        tvAiRecommendation = view.findViewById(R.id.tvAiRecommendation);
+        tvAiError = view.findViewById(R.id.tvAiError);
+        btnGeneratePrediction = view.findViewById(R.id.btnGeneratePrediction);
+
+        if (btnGeneratePrediction != null) {
+            btnGeneratePrediction.setOnClickListener(v -> generateAiPrediction());
+        }
 
         setupQuickActions();
         loadDashboardData();
@@ -155,8 +175,53 @@ public class HomeFragment extends Fragment {
         tvTariffRate.setText(String.format(Locale.getDefault(), "Rs. %.1f / unit", tariffRate));
         tvFixedCharges.setText(String.format(Locale.getDefault(), "Rs. %.1f", fixedCharges));
 
+        // Generate AI Prediction
+        generateAiPrediction();
+
         // Recent Activity Section
         populateRecentActivity(applianceList);
+    }
+
+    private void generateAiPrediction() {
+        if (getContext() == null || databaseHelper == null || preferencesManager == null) return;
+
+        ElectricityPredictor.PredictionResult result = ElectricityPredictor.generatePrediction(requireContext(), databaseHelper, preferencesManager);
+
+        if (result != null && result.isSuccess()) {
+            if (layoutAiSuccess != null) layoutAiSuccess.setVisibility(View.VISIBLE);
+            if (tvAiError != null) tvAiError.setVisibility(View.GONE);
+
+            if (tvAiPrevConsumption != null) {
+                tvAiPrevConsumption.setText(String.format(Locale.getDefault(), "%.1f kWh", result.getPreviousUnits()));
+            }
+            if (tvAiPredictedConsumption != null) {
+                tvAiPredictedConsumption.setText(String.format(Locale.getDefault(), "%.1f kWh", result.getPredictedUnits()));
+            }
+            if (tvAiPredictedBill != null) {
+                tvAiPredictedBill.setText(String.format(Locale.getDefault(), "Rs. %,.0f", result.getPredictedBill()));
+            }
+            if (tvAiTrend != null) {
+                if (result.isIncrease()) {
+                    tvAiTrend.setText(String.format(Locale.getDefault(), "📈 +%.1f%%", Math.abs(result.getPercentageChange())));
+                    tvAiTrend.setTextColor(getResources().getColor(R.color.red_error, null));
+                } else {
+                    tvAiTrend.setText(String.format(Locale.getDefault(), "📉 -%.1f%%", Math.abs(result.getPercentageChange())));
+                    tvAiTrend.setTextColor(getResources().getColor(R.color.primary_green, null));
+                }
+            }
+            if (tvAiRecommendation != null) {
+                tvAiRecommendation.setText(result.getRecommendation());
+            }
+        } else {
+            if (layoutAiSuccess != null) layoutAiSuccess.setVisibility(View.GONE);
+            if (tvAiError != null) {
+                tvAiError.setVisibility(View.VISIBLE);
+                String msg = (result != null && result.getStatusMessage() != null) ?
+                        result.getStatusMessage() :
+                        "Not enough historical consumption data to generate an AI prediction. Save more monthly consumption records to enable this feature.";
+                tvAiError.setText(msg);
+            }
+        }
     }
 
     private void populateRecentActivity(List<Appliance> applianceList) {
