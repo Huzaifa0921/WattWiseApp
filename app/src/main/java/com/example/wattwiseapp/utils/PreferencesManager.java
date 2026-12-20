@@ -214,13 +214,8 @@ public class PreferencesManager {
         }
     }
 
-    public void setCurrencySymbol(String symbol) {
-        editor.putString(KEY_CURRENCY_SYMBOL, symbol);
-        editor.apply();
-    }
-
     public String getCurrencySymbol() {
-        return sharedPreferences.getString(KEY_CURRENCY_SYMBOL, "Rs.");
+        return "Rs.";
     }
 
     public void setNotificationsEnabled(boolean enabled) {

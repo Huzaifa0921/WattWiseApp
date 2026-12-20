@@ -271,7 +271,7 @@
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
-        <!-- Currency & Data Management Card -->
+        <!-- Data Management Card -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -289,29 +289,11 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:text="Currency &amp; Data Management"
+                    android:layout_marginBottom="12dp"
+                    android:text="Data Management"
                     android:textColor="@color/primary_green"
                     android:textSize="16sp"
                     android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="6dp"
-                    android:text="Currency Symbol Preference"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <Spinner
-                    android:id="@+id/spinnerCurrency"
-                    android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:layout_marginBottom="16dp"
-                    android:background="@drawable/spinner_background"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp" />
 
                 <Button
                     android:id="@+id/btnClearBillHistory"
