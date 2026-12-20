@@ -37,7 +37,9 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
+    implementation(libs.tensorflow.lite)
     testImplementation(libs.junit)
+    testImplementation(libs.tensorflow.lite)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }
